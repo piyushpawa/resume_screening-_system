@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Resume Screening System</title>
+  <!-- Bootstrap 5 CSS & Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+  <!-- Navigation Bar -->
+  <nav class="navbar navbar-expand-lg navbar-light shadow-sm sticky-top">
+    <div class="container">
+      <a class="navbar-brand fw-bold text-primary" href="{{ url_for('index') }}">
+        <i class="bi bi-file-earmark-person-fill me-2"></i>AI Resume Screening System
+      </a>
+      <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 rounded-pill">
+      </span>
+    </div>
+  </nav>
+
+  <!-- Hero Header -->
+  <header class="py-5 text-center">
+    <div class="container">
+      <div class="row justify-content-center">
+        <div class="col-lg-8">
+          <h1 class="display-6 fw-bold mb-3">Automated Candidate Resume Evaluator</h1>
+          <p class="lead text-muted">
+            Intelligently parse candidate resumes, compare extracted skills against required job descriptions,
+            and instantly calculate compatibility scores.
+          </p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container pb-5">
+    <!-- Flash Notifications -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    {% for category, message in messages %}
+    <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+      <i class="bi bi-info-circle-fill me-2"></i>{{ message }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endfor %}
+    {% endif %}
+    {% endwith %}
+
+    <!-- Upload & Job Description Form -->
+    <div class="row justify-content-center">
+      <div class="col-lg-10">
+        <div class="custom-card p-4 p-md-5 mb-5">
+          <form action="{{ url_for('analyze') }}" method="POST" enctype="multipart/form-data">
+            <div class="row g-4">
+
+              <!-- PDF Resume Upload Column -->
+              <div class="col-md-6">
+                <div class="border rounded-3 p-4 h-100 bg-light text-center d-flex flex-column justify-content-center">
+                  <i class="bi bi-cloud-arrow-up text-primary fs-1 mb-3"></i>
+                  <h5 class="fw-semibold">1. Upload Candidate Resume</h5>
+                  <p class="text-muted small">Select a candidate resume in PDF format.</p>
+                  <div class="mt-2 text-start">
+                    <label for="resume" class="form-label small fw-bold">Select PDF File:</label>
+                    <input class="form-control" type="file" id="resume" name="resume" accept=".pdf" required>
+                  </div>
+                  <div class="form-text small mt-2">Maximum file size: 16 MB</div>
+                </div>
+              </div>
+
+              <!-- Job Skills Input Column -->
+              <div class="col-md-6">
+                <div class="border rounded-3 p-4 h-100 bg-light text-center d-flex flex-column justify-content-between">
+                  <div>
+                    <i class="bi bi-card-checklist text-primary fs-1 mb-3"></i>
+                    <h5 class="fw-semibold">2. Job Skills Required</h5>
+                    <p class="text-muted small">Enter required skills separated by commas or newlines.</p>
+                  </div>
+                  <div class="text-start">
+                    <label for="skills" class="form-label small fw-bold">Required Skills:</label>
+                    <textarea class="form-control" id="skills" name="skills" rows="4"
+                      placeholder="e.g. Python, SQL, HTML, Machine Learning, JavaScript" required></textarea>
+                    <div class="form-text small mt-1">Example: Python, SQL, HTML</div>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+            <div class="text-center mt-4">
+              <button type="submit" class="btn btn-primary btn-lg px-5 shadow-sm">
+                <i class="bi bi-cpu me-2"></i>Analyze & Screen Resume
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Candidate History from Database -->
+    <div class="row justify-content-center">
+      <div class="col-lg-10">
+        <div class="custom-card p-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0">
+              <i class="bi bi-clock-history me-2 text-primary"></i>Candidate Screening History
+            </h5>
+            <span class="badge bg-secondary">{{ candidates|length }} Records</span>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th scope="col" style="width: 80px;">ID</th>
+                  <th scope="col">Resume File</th>
+                  <th scope="col" class="text-center">Matching Score</th>
+                  <th scope="col" class="text-center">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% if candidates %}
+                {% for candidate in candidates %}
+                <tr>
+                  <td class="fw-bold text-muted">#{{ candidate['id'] }}</td>
+                  <td>
+                    <i class="bi bi-file-pdf text-danger me-2"></i>{{ candidate['resume_name'] }}
+                  </td>
+                  <td class="text-center">
+                    <span class="fw-bold">{{ candidate['matching_score'] }}%</span>
+                  </td>
+                  <td class="text-center">
+                    {% if candidate['status'] == 'Shortlisted' %}
+                    <span
+                      class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 rounded-pill">
+                      <i class="bi bi-check-circle-fill me-1"></i>Shortlisted
+                    </span>
+                    {% else %}
+                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-3 py-2 rounded-pill">
+                      <i class="bi bi-x-circle-fill me-1"></i>Rejected
+                    </span>
+                    {% endif %}
+                  </td>
+                </tr>
+                {% endfor %}
+                {% else %}
+                <tr>
+                  <td colspan="4" class="text-center py-4 text-muted">
+                    <i class="bi bi-inbox fs-3 d-block mb-1"></i>
+                    No resumes screened yet. Upload a resume above to begin!
+                  </td>
+                </tr>
+                {% endif %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="text-center py-4 border-top text-muted small">
+    B.Tech Mini Project &bull; AI Resume Screening System with Python Flask &amp; SQLite
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>
