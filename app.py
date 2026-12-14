@@ -143,5 +143,26 @@ def analyze():
         total_required=len(matched) + len(missing)
     )
 
+@app.route('/delete/<int:candidate_id>', methods=['POST'])
+def delete_candidate(candidate_id):
+    """Delete a candidate record from the database and remove its file if unused."""
+    conn = get_db()
+    candidate = conn.execute('SELECT resume_name FROM candidates WHERE id = ?', (candidate_id,)).fetchone()
+    if candidate:
+        conn.execute('DELETE FROM candidates WHERE id = ?', (candidate_id,))
+        conn.commit()
+        remaining = conn.execute(
+            'SELECT 1 FROM candidates WHERE resume_name = ?', (candidate['resume_name'],)
+        ).fetchone()
+        if not remaining:
+            filepath = os.path.join(app.config['UPLOAD_FOLDER'], candidate['resume_name'])
+            if os.path.exists(filepath):
+                os.remove(filepath)
+        flash("Candidate record deleted successfully.", "success")
+    else:
+        flash("Candidate record not found.", "warning")
+    conn.close()
+    return redirect(url_for('index'))
+
 if __name__ == '__main__':
     app.run(debug=True, port=5000)

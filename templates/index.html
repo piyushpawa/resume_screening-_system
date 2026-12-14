@@ -121,6 +121,7 @@
                   <th scope="col">Resume File</th>
                   <th scope="col" class="text-center">Matching Score</th>
                   <th scope="col" class="text-center">Status</th>
+                  <th scope="col" class="text-center" style="width: 110px;">Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -146,11 +147,19 @@
                     </span>
                     {% endif %}
                   </td>
+                  <td class="text-center">
+                    <form action="{{ url_for('delete_candidate', candidate_id=candidate['id']) }}" method="POST"
+                      class="d-inline" onsubmit="return confirm('Are you sure you want to delete this record?');">
+                      <button type="submit" class="btn btn-outline-danger btn-sm" title="Delete Record">
+                        <i class="bi bi-trash me-1"></i>Delete
+                      </button>
+                    </form>
+                  </td>
                 </tr>
                 {% endfor %}
                 {% else %}
                 <tr>
-                  <td colspan="4" class="text-center py-4 text-muted">
+                  <td colspan="5" class="text-center py-4 text-muted">
                     <i class="bi bi-inbox fs-3 d-block mb-1"></i>
                     No resumes screened yet. Upload a resume above to begin!
                   </td>
